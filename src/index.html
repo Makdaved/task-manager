@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Task Manager</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+      <link href="./output.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    animation: {
+                        'fade-in': 'fadeIn 0.3s ease-in-out',
+                        'slide-in': 'slideIn 0.3s ease-out',
+                        'bounce-in': 'bounceIn 0.5s ease-out',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes slideIn {
+            from { 
+                opacity: 0; 
+                transform: translateY(-10px); 
+            }
+            to { 
+                opacity: 1; 
+                transform: translateY(0); 
+            }
+        }
+        @keyframes bounceIn {
+            0% { transform: scale(0.9); opacity: 0; }
+            50% { transform: scale(1.02); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .task-completed .task-text {
+            text-decoration: line-through;
+            opacity: 0.6;
+        }
+        .task-item {
+            animation: slideIn 0.3s ease-out;
+        }
+        .shake {
+            animation: shake 0.5s ease-in-out;
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+    </style>
+</head>
+
+
+<body class="bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-900 dark:to-gray-800 min-h-screen transition-colors duration-300">
+    
+    <!-- Main Container -->
+    <div class="container mx-auto px-4 py-8 max-w-2xl">
+        
+        <!-- ========================================== -->
+        <!-- Header with Theme Toggle -->
+        <!-- ========================================== -->
+        <header class="flex justify-between items-center mb-8 ">
+            <div>
+                <h1 class="text-3xl md:text-4xl font-bold text-gray-800 dark:text-white flex items-center gap-3">
+                    <span class="text-4xl">📋</span>
+                    <span>Smart Task Manager</span>
+                </h1>
+                <p class="text-gray-600 dark:text-gray-400 mt-1 ml-12">Stay organized, stay productive</p>
+            </div>
+            <button 
+                id="theme-toggle" 
+                class="p-3 rounded-xl bg-white dark:bg-gray-800 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-110"
+                aria-label="Toggle theme"
+            >
+                <span id="theme-icon" class="text-2xl">🌙</span>
+            </button>
+        </header>
+
+        <!-- ========================================== -->
+        <!-- Quote Section (Part 5: API Integration) -->
+        <!-- ========================================== -->
+        <section id="quote-section" class="bg-gradient-to-r from-violet-500 via-purple-500 to-indigo-500 rounded-2xl p-6 mb-8 text-white shadow-xl relative overflow-hidden">
+            <!-- Decorative elements -->
+           
+            
+            <div class="relative z-10">
+                <div class="flex items-start gap-4">
+                    <span class="text-4xl">💡</span>
+                    <div class="flex-1">
+                        <p id="quote-text" class="text-lg md:text-xl italic mb-2 leading-relaxed">Loading inspirational quote...</p>
+                        <p id="quote-author" class="text-sm opacity-80 font-medium">— Author</p>
+                    </div>
+                </div>
+                <button 
+                    id="new-quote-btn" 
+                    class="mt-4 bg-white/20 hover:bg-white/30 backdrop-blur-sm px-5 py-2.5 rounded-xl transition-all duration-300 text-sm font-medium flex items-center gap-2 hover:scale-105"
+                >
+                    <span class="text-lg">🔄</span> New Quote
+                </button>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- Stats Section (Part 6: Logic & Data Handling) -->
+        <!-- ========================================== -->
+        <section class="grid grid-cols-2 gap-4 mb-8">
+            <div class="bg-white dark:bg-gray-800 rounded-2xl p-5 shadow-lg text-center transform hover:scale-105 transition-transform duration-300">
+                <div class="w-14 h-14 bg-blue-100 dark:bg-blue-900/50 rounded-full flex items-center justify-center mx-auto mb-3">
+                    <span class="text-2xl">📊</span>
+                </div>
+                <p class="text-4xl font-bold text-blue-500" id="total-tasks">0</p>
+                <p class="text-gray-600 dark:text-gray-400 text-sm font-medium">Total Tasks</p>
+            </div>
+            <div class="bg-white dark:bg-gray-800 rounded-2xl p-5 shadow-lg text-center transform hover:scale-105 transition-transform duration-300">
+                <div class="w-14 h-14 bg-green-100 dark:bg-green-900/50 rounded-full flex items-center justify-center mx-auto mb-3">
+                    <span class="text-2xl">✅</span>
+                </div>
+                <p class="text-4xl font-bold text-green-500" id="completed-tasks">0</p>
+                <p class="text-gray-600 dark:text-gray-400 text-sm font-medium">Completed</p>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- Add Task Section (Part 1: JavaScript Fundamentals) -->
+        <!-- ========================================== -->
+        <section class="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-lg mb-6">
+            <h2 class="text-lg font-semibold text-gray-800 dark:text-white mb-4 flex items-center gap-2">
+                <span>➕</span> Add New Task
+            </h2>
+            <div class="flex flex-col sm:flex-row gap-3">
+                <input 
+                    type="text" 
+                    id="task-input" 
+                    placeholder="What needs to be done today?" 
+                    class="flex-1 px-5 py-4 rounded-xl border-2 border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-gray-800 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20 transition-all duration-300 text-lg"
+                >
+                <button 
+                    id="add-task-btn" 
+                    class="px-8 py-4 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-semibold rounded-xl transition-all duration-300 shadow-lg hover:shadow-xl hover:scale-105 flex items-center justify-center gap-2"
+                >
+                    <span class="text-xl">➕</span>
+                    <span>Add Task</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- Filter Section (Part 4: Filtering System) -->
+        <!-- ========================================== -->
+        <section class="flex flex-wrap gap-2 mb-6">
+            <button 
+                class="filter-btn active px-5 py-2.5 rounded-xl bg-blue-500 text-white font-medium transition-all duration-300 shadow-md hover:shadow-lg flex items-center gap-2" 
+                data-filter="all"
+            >
+                <span>📋</span> All Tasks
+            </button>
+            <button 
+                class="filter-btn px-5 py-2.5 rounded-xl bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 font-medium hover:bg-gray-100 dark:hover:bg-gray-700 transition-all duration-300 shadow-md hover:shadow-lg flex items-center gap-2" 
+                data-filter="completed"
+            >
+                <span>✅</span> Completed
+            </button>
+            <button 
+                class="filter-btn px-5 py-2.5 rounded-xl bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 font-medium hover:bg-gray-100 dark:hover:bg-gray-700 transition-all duration-300 shadow-md hover:shadow-lg flex items-center gap-2" 
+                data-filter="pending"
+            >
+                <span>⏳</span> Pending
+            </button>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- Task List Section (Part 2: DOM Manipulation) -->
+        <!-- ========================================== -->
+        <section id="task-list" class="space-y-3">
+            <!-- Tasks will be dynamically rendered here -->
+        </section>
+
+        <!-- ========================================== -->
+        <!-- Empty State Message -->
+        <!-- ========================================== -->
+        <div id="empty-state" class="hidden">
+            <div class="text-center py-16 bg-white dark:bg-gray-800 rounded-2xl shadow-lg">
+                <div class="text-8xl mb-6 animate-bounce">📝</div>
+                <h3 class="text-2xl font-bold text-gray-700 dark:text-gray-300 mb-3">No Tasks Found!</h3>
+                <p class="text-gray-500 dark:text-gray-500 mb-6">Your task list is empty. Start by adding a new task above.</p>
+                <div class="text-6xl">🚀</div>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- Footer -->
+        <!-- ========================================== -->
+     
+
+    </div>
+
+    <!-- ========================================== -->
+    <!-- JavaScript Implementation -->
+    <!-- ========================================== -->
+    <script>
+        // ==========================================
+        // PART 1: JavaScript Fundamentals
+        // Element Selection using getElementById() and querySelector()
+        // ==========================================
+        
+        // Using document.getElementById()
+        const taskInput = document.getElementById('task-input');
+        const addTaskBtn = document.getElementById('add-task-btn');
+        const taskList = document.getElementById('task-list');
+        const totalTasksEl = document.getElementById('total-tasks');
+        const completedTasksEl = document.getElementById('completed-tasks');
+        const themeToggle = document.getElementById('theme-toggle');
+        const themeIcon = document.getElementById('theme-icon');
+        const quoteText = document.getElementById('quote-text');
+        const quoteAuthor = document.getElementById('quote-author');
+        const newQuoteBtn = document.getElementById('new-quote-btn');
+        const emptyState = document.getElementById('empty-state');
+        
+        // Using document.querySelector() and querySelectorAll()
+        const quoteSection = document.querySelector('#quote-section');
+        const filterBtns = document.querySelectorAll('.filter-btn');
+        
+        // ==========================================
+        // Application State
+        // ==========================================
+        let tasks = [];
+        let currentFilter = 'all';
+        
+        // ==========================================
+        // PART 3: Local Storage Functions
+        // Save and Load tasks to/from localStorage
+        // ==========================================
+        
+        /**
+         * Save tasks array to localStorage
+         */
+        function saveTasks() {
+            localStorage.setItem('smartTaskManager_tasks', JSON.stringify(tasks));
+        }
+        
+        /**
+         * Load tasks from localStorage
+         */
+        function loadTasks() {
+            const storedTasks = localStorage.getItem('smartTaskManager_tasks');
+            if (storedTasks) {
+                tasks = JSON.parse(storedTasks);
+            }
+        }
+        
+        /**
+         * Save theme preference to localStorage
+         */
+        function saveTheme(theme) {
+            localStorage.setItem('smartTaskManager_theme', theme);
+        }
+        
+        /**
+         * Load theme preference from localStorage
+         */
+        function loadTheme() {
+            return localStorage.getItem('smartTaskManager_theme') || 'light';
+        }
+        
+        // ==========================================
+        // PART 6: Task Creation with Timestamp
+        // Logic & Data Handling
+        // ==========================================
+        
+        /**
+         * Create a new task object with timestamp
+         * @param {string} text - The task description
+         * @returns {object} - Task object
+         */
+        function createTask(text) {
+            return {
+                id: Date.now(),
+                text: text.trim(),
+                completed: false,
+                createdAt: new Date().toISOString()
+            };
+        }
+        
+        /**
+         * Format ISO date string to readable format
+         * @param {string} isoString - ISO date string
+         * @returns {string} - Formatted date string
+         */
+        function formatDate(isoString) {
+            const date = new Date(isoString);
+            const options = {
+                month: 'short',
+                day: 'numeric',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: true
+            };
+            return date.toLocaleString('en-US', options);
+        }
+        
+        // ==========================================
+        // PART 1: Add Task Function
+        // ==========================================
+        
+        /**
+         * Add a new task to the list
+         */
+        function addTask() {
+            const text = taskInput.value.trim();
+            
+            // Validation - check if input is empty
+            if (text === '') {
+                // Add shake animation to input
+                taskInput.classList.add('shake', 'border-red-500', 'ring-4', 'ring-red-500/20');
+                taskInput.placeholder = 'Please enter a task!';
+                
+                setTimeout(() => {
+                    taskInput.classList.remove('shake', 'border-red-500', 'ring-4', 'ring-red-500/20');
+                    taskInput.placeholder = 'What needs to be done today?';
+                }, 1000);
+                return;
+            }
+            
+            // Create new task object
+            const newTask = createTask(text);
+            
+            // Add to tasks array
+            tasks.unshift(newTask); // Add to beginning of array
+            
+            // Save to localStorage
+            saveTasks();
+            
+            // Re-render tasks
+            renderTasks();
+            
+            // Update statistics
+            updateStats();
+            
+            // Clear input field after adding
+            taskInput.value = '';
+            taskInput.focus();
+        }
+        
+        // ==========================================
+        // PART 2: DOM Manipulation - Render Tasks
+        // ==========================================
+        
+        /**
+         * Render all tasks to the DOM
+         */
+        function renderTasks() {
+            // Get filtered tasks based on current filter
+            const filteredTasks = getFilteredTasks();
+            
+            // Clear existing task list
+            taskList.innerHTML = '';
+            
+            // Show/hide empty state message
+            if (filteredTasks.length === 0) {
+                emptyState.classList.remove('hidden');
+                emptyState.classList.add('block');
+                
+                // Update empty state message based on filter
+                const emptyTitle = emptyState.querySelector('h3');
+                const emptyDesc = emptyState.querySelector('p');
+                
+                if (currentFilter === 'completed') {
+                    emptyTitle.textContent = 'No Completed Tasks!';
+                    emptyDesc.textContent = 'Complete some tasks to see them here.';
+                } else if (currentFilter === 'pending') {
+                    emptyTitle.textContent = 'No Pending Tasks!';
+                    emptyDesc.textContent = 'Great job! All tasks are completed.';
+                } else {
+                    emptyTitle.textContent = 'No Tasks Found!';
+                    emptyDesc.textContent = 'Your task list is empty. Start by adding a new task above.';
+                }
+            } else {
+                emptyState.classList.add('hidden');
+                emptyState.classList.remove('block');
+            }
+            
+            // Render each task
+            filteredTasks.forEach((task, index) => {
+                const taskElement = createTaskElement(task, index);
+                taskList.appendChild(taskElement);
+            });
+        }
+        
+        /**
+         * Create a task DOM element
+         * @param {object} task - Task object
+         * @param {number} index - Task index for animation delay
+         * @returns {HTMLElement} - Task element
+         */
+        function createTaskElement(task, index) {
+            // Create main task container
+            const taskDiv = document.createElement('div');
+            taskDiv.className = `task-item bg-white dark:bg-gray-800 rounded-2xl p-5 shadow-lg hover:shadow-xl transition-all duration-300 flex items-start gap-4 ${
+                task.completed ? 'task-completed border-l-4 border-green-500' : 'border-l-4 border-blue-500'
+            }`;
+            taskDiv.dataset.id = task.id;
+            taskDiv.style.animationDelay = `${index * 0.05}s`;
+            
+            // Checkbox/Status indicator
+            const statusDiv = document.createElement('div');
+            statusDiv.className = `w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 mt-1 ${
+                task.completed 
+                    ? 'bg-green-500 text-white' 
+                    : 'border-2 border-gray-300 dark:border-gray-600'
+            }`;
+            statusDiv.innerHTML = task.completed ? '✓' : '';
+            
+            // Task content container
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'flex-1 min-w-0';
+            
+            // Task text
+            const taskText = document.createElement('p');
+            taskText.className = `task-text text-gray-800 dark:text-white font-medium text-lg break-words ${
+                task.completed ? 'line-through opacity-60' : ''
+            }`;
+            taskText.textContent = task.text;
+            
+            // Timestamp
+            const timestamp = document.createElement('p');
+            timestamp.className = 'text-xs text-gray-500 dark:text-gray-400 mt-2 flex items-center gap-1';
+            timestamp.innerHTML = `<span>📅</span> Created: ${formatDate(task.createdAt)}`;
+            
+            contentDiv.appendChild(taskText);
+            contentDiv.appendChild(timestamp);
+            
+            // Action buttons container
+            const actionsDiv = document.createElement('div');
+            actionsDiv.className = 'flex gap-2 flex-shrink-0';
+            
+            // Complete button (✔)
+            const completeBtn = document.createElement('button');
+            completeBtn.className = `p-3 rounded-xl transition-all duration-300 hover:scale-110 ${
+                task.completed 
+                    ? 'bg-green-100 dark:bg-green-900/50 text-green-600 dark:text-green-400' 
+                    : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400 hover:bg-green-100 dark:hover:bg-green-900/50 hover:text-green-600'
+            }`;
+            completeBtn.innerHTML = '✔';
+            completeBtn.title = task.completed ? 'Mark as pending' : 'Mark as completed';
+            completeBtn.setAttribute('aria-label', task.completed ? 'Mark as pending' : 'Mark as completed');
+            
+            // Add click event listener for complete button
+            completeBtn.addEventListener('click', () => toggleComplete(task.id));
+            
+            // Delete button (❌)
+            const deleteBtn = document.createElement('button');
+            deleteBtn.className = 'p-3 rounded-xl bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400 hover:bg-red-100 dark:hover:bg-red-900/50 hover:text-red-500 transition-all duration-300 hover:scale-110';
+            deleteBtn.innerHTML = '❌';
+            deleteBtn.title = 'Delete task';
+            deleteBtn.setAttribute('aria-label', 'Delete task');
+            
+            // Add click event listener for delete button
+            deleteBtn.addEventListener('click', () => deleteTask(task.id));
+            
+            // Assemble action buttons
+            actionsDiv.appendChild(completeBtn);
+            actionsDiv.appendChild(deleteBtn);
+            
+            // Assemble task element
+            taskDiv.appendChild(statusDiv);
+            taskDiv.appendChild(contentDiv);
+            taskDiv.appendChild(actionsDiv);
+            
+            return taskDiv;
+        }
+        
+        // ==========================================
+        // PART 2: Toggle Complete & Delete Functions
+        // ==========================================
+        
+        /**
+         * Toggle task completion status
+         * @param {number} id - Task ID
+         */
+        function toggleComplete(id) {
+            tasks = tasks.map(task => {
+                if (task.id === id) {
+                    return { 
+                        ...task, 
+                        completed: !task.completed,
+                        completedAt: !task.completed ? new Date().toISOString() : null
+                    };
+                }
+                return task;
+            });
+            
+            // Save to localStorage
+            saveTasks();
+            
+            // Re-render tasks
+            renderTasks();
+            
+            // Update statistics
+            updateStats();
+        }
+        
+        /**
+         * Delete a task from the list
+         * @param {number} id - Task ID
+         */
+        function deleteTask(id) {
+            // Filter out the deleted task
+            tasks = tasks.filter(task => task.id !== id);
+            
+            // Save to localStorage
+            saveTasks();
+            
+            // Re-render tasks
+            renderTasks();
+            
+            // Update statistics
+            updateStats();
+        }
+        
+        // ==========================================
+        // PART 4: Filtering System
+        // ==========================================
+        
+        /**
+         * Get tasks based on current filter
+         * @returns {array} - Filtered tasks array
+         */
+        function getFilteredTasks() {
+            switch (currentFilter) {
+                case 'completed':
+                    return tasks.filter(task => task.completed === true);
+                case 'pending':
+                    return tasks.filter(task => task.completed === false);
+                case 'all':
+                default:
+                    return tasks;
+            }
+        }
+        
+        /**
+         * Set the current filter and update UI
+         * @param {string} filter - Filter type ('all', 'completed', 'pending')
+         */
+        function setFilter(filter) {
+            currentFilter = filter;
+            
+            // Update filter button styles
+            filterBtns.forEach(btn => {
+                const btnFilter = btn.dataset.filter;
+                
+                if (btnFilter === filter) {
+                    // Active state
+                    btn.classList.add('bg-blue-500', 'text-white', 'shadow-lg');
+                    btn.classList.remove('bg-white', 'dark:bg-gray-800', 'text-gray-700', 'dark:text-gray-300');
+                } else {
+                    // Inactive state
+                    btn.classList.remove('bg-blue-500', 'text-white', 'shadow-lg');
+                    btn.classList.add('bg-white', 'dark:bg-gray-800', 'text-gray-700', 'dark:text-gray-300');
+                }
+            });
+            
+            // Re-render tasks with new filter
+            renderTasks();
+        }
+        
+        // ==========================================
+        // PART 6: Statistics Display
+        // ==========================================
+        
+        /**
+         * Update task statistics display
+         */
+        function updateStats() {
+            const total = tasks.length;
+            const completed = tasks.filter(task => task.completed).length;
+            
+            // Animate number change
+            animateNumber(totalTasksEl, parseInt(totalTasksEl.textContent) || 0, total);
+            animateNumber(completedTasksEl, parseInt(completedTasksEl.textContent) || 0, completed);
+        }
+        
+        /**
+         * Animate number change
+         * @param {HTMLElement} element - Element to update
+         * @param {number} start - Starting number
+         * @param {number} end - Ending number
+         */
+        function animateNumber(element, start, end) {
+            const duration = 300;
+            const startTime = performance.now();
+            
+            function update(currentTime) {
+                const elapsed = currentTime - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                
+                const current = Math.round(start + (end - start) * progress);
+                element.textContent = current;
+                
+                if (progress < 1) {
+                    requestAnimationFrame(update);
+                }
+            }
+            
+            requestAnimationFrame(update);
+        }
+        
+        // ==========================================
+        // PART 5: API Integration - Motivational Quotes
+        // Using fetch() and async/await
+        // ==========================================
+        
+        /**
+         * Fetch a random motivational quote from API
+         */
+        async function fetchQuote() {
+            try {
+                // Show loading state
+                quoteText.textContent = 'Loading inspirational quote...';
+                quoteAuthor.textContent = '';
+                newQuoteBtn.disabled = true;
+                newQuoteBtn.classList.add('opacity-50', 'cursor-not-allowed');
+                
+                // Fetch quote from API using async/await
+                const response = await fetch('https://api.quotable.io/random');
+                
+                // Check if response is ok
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                // Parse JSON response
+                const data = await response.json();
+                
+                // Display quote
+                quoteText.textContent = `"${data.content}"`;
+                quoteAuthor.textContent = `— ${data.author}`;
+                
+            } catch (error) {
+                console.error('Error fetching quote:', error);
+                
+                // // Fallback quotes if API fails
+                // const fallbackQuotes = [
+                //     { content: "The secret of getting ahead is getting started.", author: "Mark Twain" },
+                //     { content: "It always seems impossible until it's done.", author: "Nelson Mandela" },
+                //     { content: "Don't watch the clock; do what it does. Keep going.", author: "Sam Levenson" },
+                //     { content: "The only way to do great work is to love what you do.", author: "Steve Jobs" },
+                //     { content: "Success is not final, failure is not fatal: it is the courage to continue that counts.", author: "Winston Churchill" },
+                //     { content: "Believe you can and you're halfway there.", author: "Theodore Roosevelt" },
+                //     { content: "The future belongs to those who believe in the beauty of their dreams.", author: "Eleanor Roosevelt" },
+                //     { content: "Your limitation—it's only your imagination.", author: "Unknown" }
+                // ];
+                
+                // Select random fallback quote
+                const randomQuote = fallbackQuotes[Math.floor(Math.random() * fallbackQuotes.length)];
+                
+                quoteText.textContent = `"${randomQuote.content}"`;
+                quoteAuthor.textContent = `— ${randomQuote.author}`;
+                
+            } finally {
+                // Re-enable button
+                newQuoteBtn.disabled = false;
+                newQuoteBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            }
+        }
+        
+        // ==========================================
+        // Dark/Light Mode Feature
+        // ==========================================
+        
+        /**
+         * Set the theme
+         * @param {string} theme - 'dark' or 'light'
+         */
+        function setTheme(theme) {
+            if (theme === 'dark') {
+                document.documentElement.classList.add('dark');
+                themeIcon.textContent = '☀️';
+            } else {
+                document.documentElement.classList.remove('dark');
+                themeIcon.textContent = '🌙';
+            }
+            saveTheme(theme);
+        }
+        
+        /**
+         * Toggle between dark and light theme
+         */
+        function toggleTheme() {
+            const isDark = document.documentElement.classList.contains('dark');
+            const newTheme = isDark ? 'light' : 'dark';
+            setTheme(newTheme);
+        }
+        
+        // ==========================================
+        // Event Listeners
+        // ==========================================
+        
+        // Add task on button click
+        addTaskBtn.addEventListener('click', addTask);
+        
+        // Add task on Enter key press
+        taskInput.addEventListener('keypress', (event) => {
+            if (event.key === 'Enter') {
+                addTask();
+            }
+        });
+        
+        // Filter button click events
+        filterBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const filter = btn.dataset.filter;
+                setFilter(filter);
+            });
+        });
+        
+        // Theme toggle button click
+        themeToggle.addEventListener('click', toggleTheme);
+        
+        // New quote button click
+        newQuoteBtn.addEventListener('click', fetchQuote);
+        
+        // ==========================================
+        // Initialize Application
+        // ==========================================
+        
+        /**
+         * Initialize the application
+         */
+        function init() {
+            console.log('🚀 Smart Task Manager initialized!');
+            
+            // Load saved theme preference
+            const savedTheme = loadTheme();
+            setTheme(savedTheme);
+            
+            // Load tasks from localStorage
+            loadTasks();
+            
+            // Render tasks
+            renderTasks();
+            
+            // Update statistics
+            updateStats();
+            
+            // Fetch initial motivational quote
+            fetchQuote();
+            
+            // Focus on input field
+            taskInput.focus();
+        }
+        
+        // Start the application when DOM is ready
+        document.addEventListener('DOMContentLoaded', init);
+        
+        // Also run init if script loads after DOM
+        if (document.readyState === 'complete' || document.readyState === 'interactive') {
+            init();
+        }
+    </script>
+</body>
+</html>
